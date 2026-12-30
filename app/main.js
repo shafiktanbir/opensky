@@ -641,6 +641,12 @@ const guard = new Guard({
   multiple,
   oneStep: () => provider() === "here",
   area: sharedArea,
+  longest: () => {
+    // The picture of a window is seldom shrunk.
+    if (windowOnly.active) return;
+    const { width, height } = shared().bounds;
+    return Math.max(width, height);
+  },
   windowFrame,
   windowAt: () => driver.windowAt?.(guard.signal).catch(() => null),
   // Without any window in view, keys can't reach one on another screen.
