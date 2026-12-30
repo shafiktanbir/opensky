@@ -156,6 +156,7 @@ const {
 const browser = createBrowser();
 const { Guard, needsReview, needsFocus } = require("./controls/guard");
 const { bindScreen, jpeg, compositorDetail } = require("./controls/detail");
+const { around } = require("./zoom");
 const { Answer, spokenButton } = require("./controls/answer");
 const {
   frontApp,
@@ -3669,6 +3670,13 @@ function connect() {
         media,
         patchMatches,
       }),
+    closer: (step) => {
+      if (windowOnly.active) return;
+      const { bounds, scaleFactor } = shared();
+      const pixels = (length) => length * scaleFactor;
+      const { width, height } = bounds;
+      return around({ width: pixels(width), height: pixels(height) }, step);
+    },
     zoom: async (box, _frame, bound) => {
       const token = epoch;
       const hiding = hideThinkingBar();

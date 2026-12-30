@@ -117,6 +117,30 @@ function translate(step, crop, bounds) {
   return point;
 }
 
+// A big screen shrinks to a picture in which buttons are only a few pixels
+// wide. This is the part around a point that shows them in full again. Without
+// a result, the picture already shows nearly everything.
+const longest = 1440,
+  part = { w: 480, h: 360 };
+function around({ width, height }, { x, y }) {
+  const shrunk = Math.max(width, height) / longest;
+  if (!(shrunk > 1.2)) return;
+  const span = (at, size, length) => {
+    const long = Math.min(
+      500,
+      // Not more than fits into a close-up at its full size.
+      Math.round((Math.min(size * shrunk, longest) * 1000) / length),
+    );
+    return [
+      Math.round(Math.min(1000 - long, Math.max(0, at - long / 2))),
+      long,
+    ];
+  };
+  const [left, w] = span(x, part.w, width);
+  const [top, h] = span(y, part.h, height);
+  return { x: left, y: top, w, h };
+}
+
 class View {
   #client;
   #source;
@@ -196,6 +220,12 @@ class View {
     return { image, prompt, hint: box ? "" : hint };
   }
 
+  // Enlarges a part that Opensky chose itself. It doesn't use up the close-ups
+  // that the AI can ask for.
+  aim(box) {
+    return !this.region && this.#source && box && validRegion(box) ? box : null;
+  }
+
   get canZoom() {
     return !this.region && !this.left && this.count < 3;
   }
@@ -264,4 +294,4 @@ class View {
   }
 }
 
-module.exports = { View, desktopTool, validRegion, zoomInstructions };
+module.exports = { View, around, desktopTool, validRegion, zoomInstructions };
