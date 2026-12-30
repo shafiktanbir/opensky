@@ -121,7 +121,7 @@ function translate(step, crop, bounds) {
 // wide. This is the part around a point that shows them in full again. Without
 // a result, the picture already shows nearly everything.
 const longest = 1440,
-  part = { w: 480, h: 360 };
+  part = { w: 360, h: 270 };
 function around({ width, height }, { x, y }) {
   const shrunk = Math.max(width, height) / longest;
   if (!(shrunk > 1.2)) return;

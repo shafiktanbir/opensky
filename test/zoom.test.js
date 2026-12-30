@@ -486,7 +486,8 @@ test("a model on this computer looks closer before it clicks on a big screen", a
     assert.equal(asked[1].text, "Click the small icon", provider);
     assert.equal(asked[1].messages.length, asked[0].messages.length, provider);
     // Later it only knows the click that was sent, and nothing of a close-up.
-    assert.match(asked[2].text, /^Here is the updated screen\./, provider);
+    assert.match(asked[2].text, /Here is the updated screen\./, provider);
+    assert.doesNotMatch(asked[2].text, /Full screen again/, provider);
     const said = JSON.stringify(asked[2].messages);
     assert(said.includes("700") && !said.includes("640"), provider);
   }

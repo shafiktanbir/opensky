@@ -64,7 +64,7 @@ const places = {
   caret: box(920, 410, 4, 16),
   digit: box(300, 200, 12, 28),
   // Right above the button in the middle, as in a small window.
-  near: box(736, 380, 12, 28),
+  near: box(736, 380, 8, 28),
   cursor: box(330, 190, 4, 44),
   ring: box(690, 420, 60, 4),
   search: box(900, 400, 300, 32),

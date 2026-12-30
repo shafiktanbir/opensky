@@ -3683,6 +3683,14 @@ function connect() {
       const { width, height } = bounds;
       return around({ width: pixels(width), height: pixels(height) }, step);
     },
+    // A small model aims badly in a small picture, even if it shows everything.
+    larger: (frame) => {
+      const image = nativeImage.createFromDataURL(frame);
+      const { width, height } = image.getSize();
+      const scale = 1280 / Math.max(width, height);
+      if (!(scale > 1)) return frame;
+      return jpeg(image.resize({ width: Math.round(width * scale) }), 92);
+    },
     zoom: async (box, _frame, bound) => {
       const token = epoch;
       const hiding = hideThinkingBar();

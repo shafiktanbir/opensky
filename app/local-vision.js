@@ -449,7 +449,9 @@ class LocalVision {
           !image.includes(",")
         )
           throw Error("Missing screen image.");
-        const frame = this.sized(image);
+        const frame = first
+          ? (this.larger?.(image) ?? image)
+          : this.sized(image);
         const prompt = target
           ? "Point to the center of the " +
             target +
@@ -457,7 +459,6 @@ class LocalVision {
           : retry ||
             // The same question about a smaller part. It's confused by hearing
             // that this is a close-up.
-            (first?.name && "Click " + first.name) ||
             again?.prompt ||
             mode ||
             (i ? "Here is the updated screen. Continue only if needed." : text);
@@ -481,13 +482,7 @@ class LocalVision {
         this.status("Thinking locally…");
         const beforeAction = this.showStop?.();
         const content = await this.timed(
-          this.complete(
-            first?.name && !process.env.HISTORY
-              ? [messages[0], messages.at(-1)]
-              : messages,
-            !!target,
-            signal,
-          ),
+          this.complete(messages, !!target, signal),
         );
         if (signal.aborted) return;
         if (target) {
@@ -522,11 +517,7 @@ class LocalVision {
         lastRan = false;
         await beforeAction?.();
         if (signal.aborted) return;
-        const seen = [...messages, { role: "assistant", content }];
-        messages[messages.length - 1] = {
-          role: "user",
-          content: first?.prompt ?? prompt,
-        };
+        messages[messages.length - 1] = { role: "user", content: prompt };
         messages.push({ role: "assistant", content });
         let checked;
         try {
@@ -552,19 +543,7 @@ class LocalVision {
             /click$/.test(step.action) &&
             (box = view.aim(this.closer?.(step)))
           ) {
-            let name = "";
-            if (process.env.NAMING && (i || process.env.NAMING !== "later")) {
-              name = await this.complete(
-                [...seen, { role: "user", content: process.env.NAMEASK || "What did you click? Answer only with the words or the sign on it." }],
-                false,
-                signal,
-                { textOnly: true },
-              );
-              if (signal.aborted) return;
-              name = name.trim().split("\n")[0].replace(/^click(ed)?( on)? /i, "").slice(0, 80);
-              if (process.env.TRACE) console.log("NAME", name);
-            }
-            aim = { step, prompt, name };
+            aim = { step, prompt };
             messages.splice(-2);
             continue;
           }
