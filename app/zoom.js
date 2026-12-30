@@ -149,6 +149,7 @@ class View {
   #last;
   #several;
   #leaving;
+  #own;
 
   constructor(client) {
     this.#client = client;
@@ -204,15 +205,18 @@ class View {
     if (typeof this.#run !== "function")
       throw Error("Paused · The target changed. Ask again.");
     if (!box && client.zoom) this.#source = frame;
+    // It never hears about a part that Opensky chose itself.
+    const own = this.#own;
+    this.#own = own && !!box;
     const whole = [
-      this.region && fullPrompt,
+      this.region && !own && fullPrompt,
       this.#leaving && wrongCloseup.used,
     ].filter(Boolean);
     // Said once. Later pictures show what the AI did.
     this.#leaving = false;
     const prompt = box
       ? (this.#several ? firstPrompt : "") + detailPrompt
-      : outdated
+      : outdated && !own
         ? outdatedPrompt
         : whole.join(" ");
     this.region = region;
@@ -223,7 +227,8 @@ class View {
   // Enlarges a part that Opensky chose itself. It doesn't use up the close-ups
   // that the AI can ask for.
   aim(box) {
-    return !this.region && this.#source && box && validRegion(box) ? box : null;
+    this.#own = !this.region && !!this.#source && !!box && validRegion(box);
+    return this.#own ? box : undefined;
   }
 
   get canZoom() {

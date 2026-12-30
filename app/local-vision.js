@@ -437,11 +437,12 @@ class LocalVision {
         if (signal.aborted) return;
         const { image, prompt: mode, hint } = shot;
         box = undefined;
-        const first = view.region && aim;
-        moving ||= !!aim && !first;
+        const again = aim;
         aim = undefined;
         // This is still the step from the round before.
-        if (first) i--;
+        if (again) i--;
+        const first = view.region && again;
+        moving ||= !!again && !first;
         if (
           typeof image !== "string" ||
           !image.startsWith("data:image/") ||
@@ -456,7 +457,7 @@ class LocalVision {
           : retry ||
             // The same question about a smaller part. It's confused by hearing
             // that this is a close-up.
-            first?.prompt ||
+            again?.prompt ||
             mode ||
             (i ? "Here is the updated screen. Continue only if needed." : text);
         retry = undefined;
