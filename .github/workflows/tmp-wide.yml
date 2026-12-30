@@ -1,0 +1,27 @@
+name: Wide screen with the real Calculator (temporary)
+on: { push: { branches: [test/wide-calc] } }
+permissions: { contents: read }
+jobs:
+  lab:
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26, xcode-27] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts && node node_modules/electron/install.js
+      - run: |
+          curl -fsSL https://github.com/saadkamal/opensky/releases/download/v0.9.22/Opensky-0.9.22-mac-arm64.zip -o /tmp/a.zip; ditto -xk /tmp/a.zip /tmp/app
+          mkdir -p vendor/llama vendor/whisper; cp -R /tmp/app/Opensky.app/Contents/Resources/llama vendor/llama/mac-arm64; cp -R /tmp/app/Opensky.app/Contents/Resources/whisper vendor/whisper/mac-arm64
+          mkdir models; node -e 'const {OnDevice}=require("./app/on-device");const d=new OnDevice({programs:"vendor/llama/mac-arm64",folder:"models"});d.download().then(()=>{console.log(d.state());process.exit(0)},(e)=>{console.log(e);process.exit(1)})'
+          sed -i '' 's/closer: (step) => {/closer: (step) => { if (process.env.NOCLOSER) return;/' app/main.js; sed -i '' 's/  longest: () => {/  longest: () => { if (process.env.NOCLOSER) return;/' app/main.js; grep -c NOCLOSER app/main.js
+          # These computers have no graphics for the AI. A fast Mac gets full pictures and the closer look, so these do too.
+          sed -i '' 's/^const slowPicture = .*/const slowPicture = 1e9;/' app/local-vision.js; sed -i '' 's/^const modelTimeout = .*/const modelTimeout = 900000;/' app/local-vision.js; grep -nE '^const (slowPicture|modelTimeout)' app/local-vision.js
+          clang -fobjc-arc -Wno-everything -framework Foundation -framework CoreGraphics tmp-wide/wide-display.m -o /tmp/wide; /tmp/wide > /tmp/wide.log & sleep 8; cat /tmp/wide.log
+          AT=$(awk '/^display/ && $5 == 5120 {print int($3 + 2444) "," int($4 + 500)}' /tmp/wide.log); export AT; echo "calculator at $AT"
+          KEYS=8,5,2,7,9,4,1,3,6,0 node tmp-wide/real-calc.js . models 1 || true
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: "shots-${{ matrix.os }}", path: "shots*", retention-days: 1 }
